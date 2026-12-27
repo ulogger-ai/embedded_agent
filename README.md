@@ -457,3 +457,7 @@ The value is written into the next crash dump and then reset to `ULOGGER_CRASH_C
 - Pretrigger buffer is optional but strongly recommended for crash analysis
 - Use `ulogger_consume_nv_logs()`, not `ulogger_clear_nv_logs()`, to complete a log transfer
 - **Upgrading from v1.2.4 or earlier:** `fault_reboot_cb` gained a `uint8_t cause` parameter in v1.2.5. Assigning your old `void (*)(void)` handler to it is only a `-Wincompatible-pointer-types` *warning* under default GCC flags, so without `-Werror` the build succeeds and then calls through a mismatched function pointer at crash time. Update the handler's signature when you take this version
+
+## License
+
+The libraries and headers in this repository are proprietary and provided under the [uLogger Embedded Software License](LICENSE). They may be used only to build firmware that sends data to the uLogger service.
