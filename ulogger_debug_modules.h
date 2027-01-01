@@ -67,6 +67,28 @@ extern const uint32_t ulogger_debug_modules_count;
  */
 #define ULLOGGER_MODULE_ENTRY(name, bit) { ULLOGGER_STRINGIFY(name), (1u << (bit)) },
 
+#if defined(ESP_PLATFORM)
+// ESP-IDF's linker script rejects sections it does not list, and a loaded
+// section cannot be added to it safely. The table the firmware reads stays in
+// ordinary read-only data; the copy in .ulogger.debug_modules exists only in
+// the ELF file, for the cloud tools. The application's linker script keeps it
+// without loading it:
+//   .ulogger.debug_modules 0 (INFO) : { KEEP(*(.ulogger.debug_modules)) }
+#define ULLOGGER_DEFINE_DEBUG_MODULE_TABLE()                               \
+  const ulogger_debug_module_t ulogger_debug_modules[] = {                 \
+    ULOGGER_DEBUG_MODULE_LIST(ULLOGGER_MODULE_ENTRY)                       \
+  };                                                                       \
+  const uint32_t ulogger_debug_modules_count =                             \
+      (uint32_t)(sizeof(ulogger_debug_modules) / sizeof(ulogger_debug_modules[0])); \
+  ULLOGGER_USED ULLOGGER_SECTION(".ulogger.debug_modules")                 \
+  static const struct {                                                    \
+    uint32_t count;                                                        \
+    ulogger_debug_module_t modules[sizeof(ulogger_debug_modules) / sizeof(ulogger_debug_modules[0])]; \
+  } ulogger_debug_modules_elf = {                                          \
+    (uint32_t)(sizeof(ulogger_debug_modules) / sizeof(ulogger_debug_modules[0])), \
+    { ULOGGER_DEBUG_MODULE_LIST(ULLOGGER_MODULE_ENTRY) }                   \
+  };
+#else
 #define ULLOGGER_DEFINE_DEBUG_MODULE_TABLE()                               \
   ULLOGGER_USED ULLOGGER_SECTION(".ulogger.debug_modules")                 \
   const ulogger_debug_module_t ulogger_debug_modules[] = {                 \
@@ -75,3 +97,4 @@ extern const uint32_t ulogger_debug_modules_count;
   ULLOGGER_USED ULLOGGER_SECTION(".ulogger.debug_modules")                 \
   const uint32_t ulogger_debug_modules_count =                              \
       (uint32_t)(sizeof(ulogger_debug_modules) / sizeof(ulogger_debug_modules[0]));
+#endif

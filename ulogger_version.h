@@ -1,6 +1,6 @@
 #ifndef ULOGGER_VERSION_H
 #define ULOGGER_VERSION_H
 
-#define ULOGGER_VERSION "v1.2.6"
+#define ULOGGER_VERSION "v1.3.0"
 
 #endif /* ULOGGER_VERSION_H */
