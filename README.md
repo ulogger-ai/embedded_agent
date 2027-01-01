@@ -23,7 +23,7 @@ uLogger is an embedded logging library with support for:
 | `ulogger_debug_modules.h` | Generates the debug module enum and flash-resident module table. Do not modify. |
 | `ulogger_modules_def.c` | Instantiates the module table. Compile this into your application exactly once. |
 | `ulogger_version.h` | Agent version string. |
-| `lib/*.a` | Prebuilt static libraries, one per ARM architecture. |
+| `lib/*.a` | Prebuilt static libraries, one per ARM architecture and float calling convention. |
 
 **`ulogger_config.h` is not shipped in this repository.** It is your file: you create it, you own it, and it is listed in `.gitignore` so that agent updates never overwrite your settings. `ulogger.h` includes it, so the build will not compile until you provide it (see step 1).
 
@@ -120,15 +120,20 @@ $(TARGET).elf: $(OBJS)
 
 #### Architecture to Library Mapping
 
-Select the library that matches your target's ARM architecture:
+Select the library that matches your target's core and the float calling convention your project is built with (`-mfloat-abi` in your compiler flags):
 
-| ARM Architecture | Cortex-M Cores | Linker Flag |
+| Cortex-M Cores | Your project's `-mfloat-abi` | Linker Flag |
 |---|---|---|
-| ARMv6-M | Cortex-M0, M0+, M1 | `-lULogger_armv6m` |
-| ARMv7-M | Cortex-M3, M4, M4F, M7, M7F | `-lULogger_armv7m` |
-| ARMv8-M | Cortex-M23, M33, M35P, M55 | `-lULogger_armv8m` |
+| Cortex-M0, M0+, M1, M23 | `soft` (these cores have no FPU) | `-lULogger_armv6m` |
+| Cortex-M3, M4, M7 | `soft` or `softfp` | `-lULogger_armv7m` |
+| Cortex-M33, M35P, M55 | `soft` or `softfp` | `-lULogger_armv8m_soft` |
+| Cortex-M33, M35P, M55 | `hard` | `-lULogger_armv8m` |
 
-> **Example:** For an EFR32MG21 (Cortex-M33, ARMv8-M), use `-Wl,-u,HardFault_Handler -lULogger_armv8m`.
+> **Example:** For an EFR32MG21 project (Cortex-M33) built with `-mfloat-abi=hard`, use `-Wl,-u,HardFault_Handler -lULogger_armv8m`.
+
+The calling convention has to match. `soft` and `softfp` pass floating-point arguments the same way, so one library serves both, whether the FPU is on or off; `hard` passes them in FPU registers. If the library and the project differ, the link fails with `uses VFP register arguments`.
+
+On a Cortex-M33, M35P or M55, link one of the two ARMv8-M libraries, not `ULogger_armv7m`. These cores have a stack limit register that an RTOS may set, and from v1.3.0 the ARMv8-M libraries' fault handler accounts for it, so the crash dump describes the fault that happened. `ULogger_armv8m_soft` is available from v1.3.1.
 
 ### 3. Implement Memory Driver Functions
 
